@@ -1,0 +1,16 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Mathoverflow414333.mathoverflow_414333",
+    "Mathoverflow414333.exists_counterexample_card_two_pow_25",
+    "Mathoverflow414333.exists_realKernel_derivedSeries_ne_bot",
+    "Mathoverflow414333.exists_realKernel_lowerCentralSeries_ne_bot"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}

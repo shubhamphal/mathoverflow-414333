@@ -1,0 +1,130 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Real-Character Kernels of Finite 2-Groups with Elementary Abelian Center (MathOverflow 414333)"
+  description: >-
+    Unconditional Lean 4 disproof of MathOverflow question 414333 (posed by Tom
+    Wilde in January 2022), with companion AMS LaTeX paper in
+    paper/mathoverflow_414333.tex. For a finite group P, let K(P) denote the
+    intersection of the kernels of all real-valued irreducible complex
+    characters of P. Constructs an explicit finite 2-group P_25 of order
+    2^25 = 33,554,432 with elementary abelian center C_2 x C_2 (built as a
+    2-twisted Heisenberg group over the degree-2 Galois rings GR(2^3, 2) and
+    GR(2^4, 2) extended by C_4 x C_8) whose real-character kernel K(P_25) is
+    non-abelian. More generally, for every d >= 0 constructs a finite 2-group
+    P(n, s) = U_n(GR(2^s, 2)) x| (C_{2^{s-1}})^{n-1} with elementary abelian
+    center C_2 x C_2 whose real-character kernel K(P(n, s)) has nontrivial d-th
+    derived subgroup (and hence arbitrarily large derived length and nilpotency
+    class), also refuting Wilde's equivalent question on K(P) / E_infty(P).
+  authors:
+    - "Shubham Milind Phal"
+    - "Gemini (Google DeepMind)"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Shubham Milind Phal"
+
+classification:
+  arxiv: ["math.GR", "math.RT"]
+  msc2020: ["20C15", "20D15", "13M05", "20F14"]
+
+sources:
+  - title: "Real-Character Kernels of Arbitrarily Large Derived Length in Finite 2-Groups with Elementary Abelian Center"
+    authors:
+      - "Shubham Milind Phal"
+      - "Gemini (Google DeepMind)"
+    type: "original-proof"
+    location: "paper/mathoverflow_414333.tex"
+    relationship: "other"
+    note: "Original construction of the order-2^25 Galois-ring Heisenberg counterexample and the unitriangular-torus family P(n, s) = U_n(GR(2^s, 2)) x| (C_{2^{s-1}})^{n-1} resolving Tom Wilde's MathOverflow question 414333 in the negative and proving unbounded derived length and nilpotency class of K(P), with standalone AMS LaTeX exposition (paper/mathoverflow_414333.tex, paper/mathoverflow_414333.pdf)."
+    license: "Apache-2.0"
+    author_endorsement: "participated"
+  - title: "The intersection of the kernels of the real valued irreducible characters of a 2-group"
+    contributors:
+      - name: "Tom Wilde"
+        role: "problem-proposer"
+    id: "https://mathoverflow.net/questions/414333"
+    type: "web post"
+    location: "https://mathoverflow.net/questions/414333"
+    relationship: "background"
+    note: "MathOverflow question 414333 (asked January 20, 2022; edited January 22, 2022) asking whether the intersection K of the kernels of all real-valued irreducible characters of a finite 2-group P with elementary abelian center must be abelian (and equivalently whether K / E_infty is abelian for every finite 2-group)."
+    license: "CC-BY-SA-4.0"
+    author_endorsement: "not-contacted"
+  - title: "Character Theory of Finite Groups"
+    authors:
+      - "I. Martin Isaacs"
+    type: "book"
+    location: "Pure and Applied Mathematics, vol. 69, Academic Press, New York, 1976"
+    relationship: "background"
+    note: "Standard reference for complex irreducible characters, real-valued characters, and the Frobenius-Schur indicator on finite groups."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "Lectures on Finite Fields and Galois Rings"
+    authors:
+      - "Zhe-Xian Wan"
+    id: "https://doi.org/10.1142/5350"
+    type: "book"
+    location: "World Scientific Publishing, River Edge, NJ, 2003"
+    relationship: "background"
+    note: "Background reference on unramified Galois rings GR(p^s, m), whose degree-2 2-adic family GR(2^s, 2) is constructed here from scratch."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+
+status:
+  scope: >-
+    Complete, self-contained, unconditional formalization of the negative
+    resolution of MathOverflow question 414333, the explicit finite 2-group
+    counterexample of order 2^25 with elementary abelian center and non-abelian
+    real-character kernel, and the infinite family of finite 2-groups with
+    elementary abelian center whose real-character kernels attain arbitrarily
+    large derived length and nilpotency class.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Gemini"]
+      framework: "Google DeepMind multi-agent proving harness"
+      tool_setup: "Gemini multi-agent system discovering and formalizing the degree-2 Galois-ring Fourier-projector killing lemma, the order-2^25 twisted Heisenberg counterexample, and the unitriangular-torus unbounded-derived-length family in Lean 4, with independent referee and comparator verification and companion AMS LaTeX paper authoring."
+      cost:
+        wall_time: "approximately 35 minutes end-to-end"
+        spend_usd: "not tracked"
+        hardware: "cloud compute"
+      prompting_notes: "Problem sourced from MathOverflow question 414333; formalized over 7 minimal Mathlib imports without sorry, decide, native_decide, maxHeartbeats overrides, or non-standard axioms."
+  spend_usd: "not tracked"
+  notes: "Human author directed problem selection, prior-art verification, and submission review; Gemini agents discovered the degree-2 Galois-ring counterexamples and unbounded derived-length construction, wrote Mathoverflow414333.lean, and prepared paper/mathoverflow_414333.tex."
+
+fidelity:
+  divergences: "none known"
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Shubham Milind Phal"
+  notes: "Verified via the Lean 4 kernel and comparator against a 75-line pure-Mathlib Challenge.lean across all four exported theorems (zero sorry, zero decide or native_decide, zero maxHeartbeats overrides, strictly standard axioms propext, Classical.choice, Quot.sound), verbatim statement-fidelity audit against Tom Wilde's MathOverflow question 414333, and programmatic declaration-level alignment check against paper/mathoverflow_414333.tex."
+
+alignment:
+  namespace: "Mathoverflow414333"
+  statements:
+    - source: "Theorem 1.1 (paper/mathoverflow_414333.tex); negative resolution of MathOverflow 414333"
+      lean: "Mathoverflow414333.mathoverflow_414333"
+      module: "Mathoverflow414333"
+      status: "proved"
+      note: "Disproves the conjecture that every finite 2-group P with elementary abelian center (z^2 = 1 for all z in Z(P)) has abelian real-character kernel."
+    - source: "Theorem 1.1 (paper/mathoverflow_414333.tex); explicit counterexample of order 2^25"
+      lean: "Mathoverflow414333.exists_counterexample_card_two_pow_25"
+      module: "Mathoverflow414333"
+      status: "proved"
+      note: "Exhibits a finite 2-group P of exact order 2^25 = 33,554,432 with elementary abelian center and two non-commuting elements in realKernel P."
+    - source: "Theorem 1.2 (paper/mathoverflow_414333.tex); arbitrarily large derived length of the real-character kernel"
+      lean: "Mathoverflow414333.exists_realKernel_derivedSeries_ne_bot"
+      module: "Mathoverflow414333"
+      status: "proved"
+      note: "Proves that for every d : Nat there exists a finite 2-group P with elementary abelian center whose real-character kernel has nontrivial d-th derived subgroup."
+    - source: "Corollary 1.3 (paper/mathoverflow_414333.tex); arbitrarily large nilpotency class of the real-character kernel"
+      lean: "Mathoverflow414333.exists_realKernel_lowerCentralSeries_ne_bot"
+      module: "Mathoverflow414333"
+      status: "proved"
+      note: "Proves that for every c : Nat there exists a finite 2-group P with elementary abelian center whose real-character kernel has nontrivial c-th lower central series subgroup."

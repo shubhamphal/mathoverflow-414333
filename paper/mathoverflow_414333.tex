@@ -1,0 +1,967 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{array,booktabs}
+\usepackage[margin=1in]{geometry}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\numberwithin{equation}{section}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\cT}{\mathcal{T}}
+\newcommand{\GR}{\mathrm{GR}}
+\newcommand{\Irr}{\mathrm{Irr}}
+\newcommand{\leandecl}[2]{\texttt{#1} (line~#2)}
+
+\title[Real-Character Kernels of Finite 2-Groups]{Real-Character Kernels of Arbitrarily Large Derived Length\\in Finite 2-Groups with Elementary Abelian Center}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+
+\subjclass[2020]{Primary 20C15, 20D15; Secondary 13M05, 20F14}
+\keywords{Finite 2-groups, real-valued irreducible characters, character kernels, Galois
+rings, unitriangular groups, derived length, nilpotency class}
+
+\begin{document}
+
+\begin{abstract}
+For a finite group $P$, let $K(P) = \bigcap_{\chi \in \Irr_{\R}(P)} \ker(\chi)$ denote the
+intersection of the kernels of all real-valued irreducible complex characters of $P$.
+Answering a 2022 question of Tom Wilde (MathOverflow Question~414333), who verified via GAP
+that $K(P)$ is abelian for every finite $2$-group $P$ of order $|P| \le 256$ with elementary
+abelian center, we prove that $K(P)$ need not be abelian---and in fact need not have bounded
+derived length or bounded nilpotency class---among finite $2$-groups whose center $Z(P)$ is
+elementary abelian. First, we construct an explicit finite $2$-group $P_{25}$ of order
+$2^{25} = 33{,}554{,}432$ with center $Z(P_{25}) \cong C_2 \times C_2$, realized as a
+semidirect product of a $2$-twisted Heisenberg group over the degree-$2$ Galois rings
+$\GR(2^3, 2)$ and $\GR(2^4, 2)$ by $C_4 \times C_8$, and exhibit $x, y \in K(P_{25})$ with
+$x y \ne y x$. Second, for every integer $d \ge 0$, we construct a finite $2$-group
+$P(n, s) = U_n(\GR(2^s, 2)) \rtimes (C_{2^{s-1}})^{n-1}$ with
+$n = 2^{\max(d, 1)} + 1$ and $s = 2^{2 \max(d, 1)} + 1$ whose center satisfies
+$Z(P(n, s)) \cong C_2 \times C_2$ and whose real-character kernel has nontrivial $d$-th
+derived subgroup $K(P(n, s))^{(d)} \ne 1$ and nontrivial $(d + 1)$-st lower central series
+subgroup $\gamma_{d+1}(K(P(n, s))) \ne 1$. This simultaneously answers in the negative
+Wilde's equivalent question whether $K(P) / E_{\infty}(P)$ is abelian for every finite
+$2$-group $P$, where $E_0(P) = 1$ and $E_i(P) / E_{i-1}(P) = \Phi(Z(P / E_{i-1}(P)))$. All results are machine-verified in Lean~4 with Mathlib using only the standard axioms.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and Main Results}\label{sec:intro}
+
+Let $P$ be a finite group, let $\Irr(P)$ denote the set of irreducible complex characters of
+$P$, and let
+\[
+  \Irr_{\R}(P) = \{\chi \in \Irr(P) : \chi(h) \in \R \text{ for all } h \in P\}
+\]
+be the subset of real-valued irreducible characters. The \emph{real-character kernel} of $P$
+is the characteristic subgroup
+\begin{equation}\label{eq:def-K}
+  K(P) = \bigcap_{\chi \in \Irr_{\R}(P)} \ker(\chi)
+  = \bigl\{g \in P : \rho_V(g) = \mathrm{id}_V \text{ for all simple } V
+    \text{ with } \chi_V(P) \subseteq \R\bigr\},
+\end{equation}
+formalized as \leandecl{realKernel}{2034} and \leandecl{realKernelSubgroup}{2039}. The
+quotient $P / K(P)$ is the largest homomorphic image of $P$ separated by real-valued
+irreducible characters. By the classical Frobenius--Schur indicator identity
+\[
+  \bigl|\{w \in P : w^2 = g\}\bigr| = \sum_{\chi \in \Irr(P)} \nu_2(\chi) \, \chi(g)
+\]
+and the vanishing of $\nu_2(\chi)$ for all $\chi \notin \Irr_{\R}(P)$ (see
+Isaacs~\cite[Ch.~4]{Isaacs1976} and Navarro~\cite[Ch.~4]{Navarro2018}), every element
+$g \in K(P)$ satisfies $\chi(g) = \chi(1)$ for all $\chi \in \Irr_{\R}(P)$ and hence has the
+same number of square roots in $P$ as the identity element $1 \in P$. In particular, every
+element of $K(P)$ is a square in $P$, and the natural projection $P \to P / K(P)$ preserves
+the number of involutions (as noted by Wilde~\cite{MO414333} and Robinson's comment
+thereon).
+
+When $|P|$ is odd, Burnside's theorem gives $\Irr_{\R}(P) = \{1_P\}$ and therefore
+$K(P) = P$, so no structural restriction on $K(P)$ holds at odd primes. For finite
+$2$-groups, by contrast, real-valued irreducible characters are tightly coupled to
+involutions, squares, and central extensions (see Berkovich~\cite{Berkovich2008},
+Chillag--Mann~\cite{ChillagMann1998}, Dolfi--Pacifici--Sanus~\cite{DPS2008},
+Isaacs--Karagueuzian~\cite{IK2005}, Navarro--Sanus--Tiep~\cite{NST2009}, and
+Tent~\cite{Tent2012}). Every character of $P / \Phi(P)$ takes values in $\{\pm 1\}$, forcing
+$K(P) \le \Phi(P)$, and every faithful irreducible character of an extraspecial $2$-group is
+real-valued. Conversely, on the center $Z(P)$, Schur's lemma implies that any
+$\chi \in \Irr_{\R}(P)$ restricts to $\chi(1) \lambda$ for a real linear character
+$\lambda : Z(P) \to \{\pm 1\}$, so the Frattini subgroup $\Phi(Z(P)) = \{z^2 : z \in Z(P)\}$
+always lies in $K(P)$. Iterating this observation, define the ascending characteristic
+series $E_0(P) = 1$ and $E_i(P) / E_{i-1}(P) = \Phi\bigl(Z(P / E_{i-1}(P))\bigr)$ for
+$i \ge 1$, terminating at $E_{\infty}(P) \le K(P)$. Then $P / E_{\infty}(P)$ has elementary
+abelian center and satisfies $K(P / E_{\infty}(P)) = K(P) / E_{\infty}(P)$.
+
+In January~2022, after verifying with GAP that $K(P)$ is abelian for all finite $2$-groups
+$P$ of order $|P| \le 256$ with elementary abelian center, Tom Wilde~\cite{MO414333} posed
+the following question: if $P$ is a finite $2$-group whose center $Z(P)$ is elementary
+abelian, must $K(P)$ be abelian---or equivalently, is $K(P) / E_{\infty}(P)$ abelian for
+every finite $2$-group $P$?
+
+We resolve Wilde's question in the negative and show that even among finite $2$-groups with
+center isomorphic to the Klein four-group $C_2 \times C_2$ (so $E_{\infty}(P) = 1$ and
+$|Z(P)| = 4$), the real-character kernel $K(P)$ has neither bounded derived length nor
+bounded nilpotency class.
+
+\begin{theorem}[Explicit order-$2^{25}$ counterexample and disproof of MathOverflow~414333]\label{thm:p25}
+There exists an explicit finite $2$-group $P$ of order $|P| = 2^{25} = 33{,}554{,}432$ whose
+center is elementary abelian \textup{(}$Z(P) \cong C_2 \times C_2$, so $z^2 = 1$ for every
+$z \in Z(P)$\textup{)} and which admits elements $x, y \in K(P)$ with $x y \ne y x$. In
+particular, the real-character kernel of a finite $2$-group with elementary abelian center
+need not be abelian.
+\end{theorem}
+
+\begin{theorem}[Arbitrarily large derived length]\label{thm:derived}
+For every integer $d \ge 0$, there exists a finite $2$-group $P$ with elementary abelian
+center \textup{(}$Z(P) \cong C_2 \times C_2$, so $z^2 = 1$ for every $z \in Z(P)$\textup{)}
+such that the $d$-th derived subgroup $K(P)^{(d)}$ of $K(P)$ is nontrivial.
+\end{theorem}
+
+\begin{corollary}[Arbitrarily large nilpotency class]\label{cor:lcs}
+For every integer $c \ge 0$, there exists a finite $2$-group $P$ with elementary abelian
+center \textup{(}$z^2 = 1$ for every $z \in Z(P)$\textup{)} such that the $(c + 1)$-st lower
+central series term $\gamma_{c+1}(K(P))$ is nontrivial.
+\end{corollary}
+
+In \texttt{Mathoverflow414333.lean}, the two assertions of Theorem~\ref{thm:p25} are
+formalized as
+\leandecl{exists\_\allowbreak{}counterexample\_\allowbreak{}card\_\allowbreak{}two\_\allowbreak{}pow\_25}{2051}
+and \leandecl{mathoverflow\_\allowbreak{}414333}{2203}; Theorem~\ref{thm:derived} is
+formalized as
+\leandecl{exists\_\allowbreak{}realKernel\_\allowbreak{}derivedSeries\_\allowbreak{}ne\_\allowbreak{}bot}{2067};
+and Corollary~\ref{cor:lcs} is proved as
+\leandecl{exists\_\allowbreak{}realKernel\_\allowbreak{}lowerCentralSeries\_\allowbreak{}ne\_\allowbreak{}bot}{2192}
+(where Mathlib indexes $\gamma_{c+1}(G)$ by \texttt{Subgroup.\allowbreak{}lowerCentralSeries} at $c$).
+Since $E_1(P) = \Phi(Z(P)) = 1$ and hence $E_{\infty}(P) = 1$ whenever $Z(P)$ has exponent
+$2$, Theorem~\ref{thm:derived} and Corollary~\ref{cor:lcs} apply verbatim to the quotient
+$K(P) / E_{\infty}(P)$.
+
+\subsection*{Algebraic mechanism}
+The underlying abelian phenomenon appears already at order $2^5 = 32$ in the semidirect
+product $\GR(2^2, 2) \rtimes C_2$, where
+$\GR(2^2, 2) = (\Z/4\Z)[\omega]/(\omega^2 + \omega + 1) \cong C_4 \times C_4$ is the
+unramified degree-$2$ Galois ring of characteristic $4$ (see Bini--Flamini~\cite{BF2002} and
+Wan~\cite{Wan2003}) and $C_2$ acts by multiplication by the unit $u = 1 + 2 \omega$. In the
+residue field $\F_4 = \F_2[\omega]/(\omega^2 + \omega + 1)$, both $\omega$ and $1 + \omega$
+are nonzero, so \emph{both} $u - 1 = 2 \omega$ and $u + 1 = 2(1 + \omega)$ are $2$ times a
+unit of $\GR(2^2, 2)$. The first relation ensures that the fixed-point subgroup (and hence
+the center) is $2\,\GR(2^2, 2) \cong C_2 \times C_2$ of exponent $2$; the second ensures
+that for any additive character $\mu$ of $\GR(2^2, 2)$, having $\mu^{-1} \in \{\mu, u \cdot \mu\}$
+forces $\mu$ to vanish on $2\,\GR(2^2, 2)$, so every real-valued irreducible character kills
+$2\,\GR(2^2, 2)$.
+
+To lift this abelian $2$-divisibility phenomenon to non-abelian---and arbitrarily deep
+solvable---subgroups of $K(P)$ without introducing central elements of order $4$, we pass to
+the tower of degree-$2$ Galois rings
+\[
+  R_s = \GR(2^s, 2) = (\Z/2^s \Z)[\omega]/(\omega^2 + \omega + 1)
+\]
+and its canonical principal unit $u = 1 + 2 \omega \in R_s^{\times}$ of multiplicative order
+$2^{s-1}$ ($s \ge 1$). Two properties combine:
+\begin{enumerate}
+  \item \emph{Uniform anti-involution property and Fourier killing.} For \emph{every}
+    integer $k \ge 0$, $u^k + 1 \in 2 R_s^{\times}$: when $k$ is even, $u^k \equiv 1 \pmod{4}$
+    so $(u^k + 1)/2 \equiv 1 \pmod{2}$; when $k$ is odd,
+    $u^k \equiv 1 + 2 \omega \pmod{4}$ so $(u^k + 1)/2 \equiv 1 + \omega \pmod{2} \in \F_4^{\times}$.
+    Consequently, whenever an additive map $\phi : R_s \to P$ is normalized by $P$ via
+    powers of $u$ \emph{modulo $\ker(\rho_V)$} for a real-valued simple module $(V, \rho_V)$,
+    decomposing $V$ via Fourier idempotents shows that $\rho_V$ vanishes on $\phi(2 R_s)$
+    (Lemma~\ref{lem:killing}).
+  \item \emph{Downward diagonal induction on unitriangular groups.} Let the abelian $2$-torus
+    $\cT_{n, s} = (\Z/2^{s-1}\Z)^{n-1}$ act by diagonal powers of $u$ on the upper
+    unitriangular group $U_n(R_s)$, forming $P(n, s) = U_n(R_s) \rtimes \cT_{n, s}$ ($n \ge 3$).
+    Because $u$ has full order $2^{s-1}$ and $u - 1 = 2 \omega \in 2 R_s^{\times}$, the
+    center of $P(n, s)$ collapses to the $2$-torsion in the top-right corner $(0, n - 1)$
+    and is isomorphic to $C_2 \times C_2$ for all $n$ and $s$ (Lemma~\ref{lem:pg-center}).
+    Applying Lemma~\ref{lem:killing} inductively from gap $j - i = n - 1$ down to the
+    superdiagonal $j - i = 1$ absorbs one factor of $2$ per step (so that higher-gap
+    conjugation remainders already lie in $\ker(\rho_V)$) and forces
+    $I + 2^{n - (j - i)} R_s E_{i, j} \subseteq K(P(n, s))$ for all $0 \le i < j < n$
+    (Lemma~\ref{lem:pg-transv}). For $n = 2^{d'} + 1$ and $s = 2^{2 d'} + 1$, a balanced
+    binary tree of depth $d'$ of Steinberg commutators starting from the superdiagonal
+    elements $I + 2^{2^{d'}} E_{m, m+1} \in K(P(n, s))$ evaluates to
+    $I + 2^{2^{2 d'}} E_{0, 2^{d'}} \ne I$ inside $K(P(n, s))^{(d')}$.
+\end{enumerate}
+
+For $d = 1$, the general group $P(3, 5)$ has order $2^{38}$. In Section~\ref{sec:p25}, we
+replace $U_3(R_5)$ by a $2$-twisted Heisenberg extension on $R_3 \times R_3 \times R_4$
+whose commutator pairing already lands in $2 R_4$, saving a halving step on both
+superdiagonal coordinates and reducing the order by a factor of $2^{13}$ to
+$|P_{25}| = 2^{25}$.
+
+\section{Degree-2 Galois Rings and the Real-Character Killing Lemma}\label{sec:killing}
+
+\subsection{Arithmetic of \texorpdfstring{$R_s = \GR(2^s, 2)$}{Rs = GR(2 to s, 2)}}
+
+For each integer $s \ge 0$, define $R_s = (\Z/2^s \Z) \times (\Z/2^s \Z)$
+(\leandecl{GR}{51}) with componentwise addition, additive identity $0 = (0, 0)$,
+multiplicative identity $1 = (1, 0)$, and multiplication
+\begin{equation}\label{eq:gr-mul}
+  (a_1, a_2)(b_1, b_2) = \bigl(a_1 b_1 - a_2 b_2, \; a_1 b_2 + a_2 b_1 - a_2 b_2\bigr).
+\end{equation}
+Direct verification shows that $R_s$ is a finite commutative ring of cardinality
+$|R_s| = (2^s)^2 = 2^{2 s}$ (\leandecl{GR.instCommRing}{98}, \leandecl{GR.card\_gr}{171}).
+Set $\omega = (0, 1) \in R_s$ and $u = 1 + 2 \omega = (1, 2) \in R_s$
+(\leandecl{GR.omega}{176}, \leandecl{GR.u}{180}). By~\eqref{eq:gr-mul},
+$\omega^2 = (-1, -1) = -1 - \omega$ (\leandecl{GR.omega\_sq}{182}), identifying $R_s$ with
+$(\Z/2^s \Z)[\omega]/(\omega^2 + \omega + 1)$, and the three elements $\omega$,
+$1 + \omega$, and $\omega + \omega^2 = -1$ are all units in $R_s$:
+\[
+  \omega(-1 - \omega) = 1, \qquad
+  (1 + \omega)(-\omega) = 1, \qquad
+  (\omega + \omega^2)(-1) = 1
+\]
+(\leandecl{GR.isUnit\_omega}{190}, \leandecl{GR.isUnit\_one\_add\_omega}{196},
+\leandecl{GR.isUnit\_omega\_add\_sq}{202}). Since $2^s = 0$ in $R_s$
+(\leandecl{GR.two\_pow\_s\_eq\_zero}{207}), every element $1 + 2 y$ ($y \in R_s$) is a unit
+with inverse $\sum_{j=0}^{s-1} (-2 y)^j$, since
+$(1 + 2 y) \sum_{j=0}^{s-1} (-2 y)^j = 1 - (-2 y)^s = 1$
+(\leandecl{GR.isUnit\_one\_add\_two\_mul}{214}). Consequently, for every unit
+$q \in R_s^{\times}$ and every $y \in R_s$, the sum $q + 2 y = q(1 + 2 q^{-1} y)$ is again
+a unit (\leandecl{GR.isUnit\_add\_two\_mul}{226}). On the other hand, whenever $0 \le k < s$,
+we have $2^k = (2^k, 0) \ne 0$ in $R_s$ because $2^s \nmid 2^k$
+(\leandecl{GR.two\_pow\_ne\_zero}{263}).
+
+\begin{lemma}[Multiplicative structure of $u = 1 + 2 \omega$]\label{lem:gr-u}
+Let $s \in \N$ and let $u = 1 + 2 \omega \in R_s$.
+\begin{enumerate}
+  \item For every $t \in \N$, there exists $q_t \in R_s^{\times}$ such that
+    $u^{2^t} = 1 + 2^{t+1} q_t$ \textup{(\leandecl{GR.u\_pow\_two\_pow}{237})}. In
+    particular, if $s \ge 1$, then $u^{2^{s-1}} = 1$ and $u \in R_s^{\times}$
+    \textup{(\leandecl{GR.u\_pow\_card}{256}, \leandecl{GR.isUnit\_u}{260})}.
+  \item If $s \ge 1$ and $u^k = 1$ for $k \in \N$, then $2^{s-1} \mid k$
+    \textup{(\leandecl{GR.dvd\_of\_u\_pow\_eq\_one}{302})}. Hence the map
+    $\Z/2^{s-1}\Z \to R_s$, $\bar{k} \mapsto u^{\bar{k}}$ \textup{(}defined using the
+    canonical representative in $\{0, \dots, 2^{s-1} - 1\}$;
+    \leandecl{GR.uPow}{361}\textup{)}, satisfies $u^{\bar{0}} = 1$,
+    $u^{\bar{k} + \bar{m}} = u^{\bar{k}} u^{\bar{m}}$, and
+    $u^{\bar{k}} = 1 \implies \bar{k} = 0$ \textup{(\leandecl{GR.uPow\_add}{375},
+    \leandecl{GR.eq\_zero\_of\_uPow\_eq\_one}{386})}.
+  \item One has $u - 1 = 2 \omega$ with $\omega \in R_s^{\times}$, and for every $k \in \N$
+    there exists $q \in R_s^{\times}$ such that $u^k + 1 = 2 q$
+    \textup{(\leandecl{GR.u\_\allowbreak{}sub\_one\_\allowbreak{}eq\_two\_\allowbreak{}mul\_unit}{349} and
+    \leandecl{GR.u\_\allowbreak{}pow\_add\_one\_\allowbreak{}eq\_two\_\allowbreak{}mul\_unit}{337})}.
+  \item Whenever $(2 q) c = 0$ in $R_s$ with $q \in R_s^{\times}$, one has $2 c = 0$
+    \textup{(\leandecl{GR.two\_mul\_eq\_zero\_of\_unit\_mul}{353})}.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) For $t = 0$, $u^1 = 1 + 2 \omega$ with $\omega \in R_s^{\times}$. For $t = 1$,
+$u^2 = (1 + 2 \omega)^2 = 1 + 4(\omega + \omega^2)$ with
+$\omega + \omega^2 = -1 \in R_s^{\times}$. Assume $t \ge 1$ and
+$u^{2^t} = 1 + 2^{t+1} q_t$ with $q_t \in R_s^{\times}$. Squaring gives
+\[
+  u^{2^{t+1}} = (1 + 2^{t+1} q_t)^2 = 1 + 2^{t+2}\bigl(q_t + 2^t q_t^2\bigr),
+\]
+and since $t \ge 1$, $q_t + 2^t q_t^2 = q_t + 2(2^{t-1} q_t^2) \in R_s^{\times}$. When
+$s \ge 1$, setting $t = s - 1$ gives $u^{2^{s-1}} = 1 + 2^s q_{s-1} = 1$, and
+$u \cdot u^{2^{s-1} - 1} = 1$.
+
+(2) First observe that for any integer $a \ge 1$, any $q \in R_s^{\times}$, and any
+$l \in \N$, there exists $q' \in R_s^{\times}$ such that $(1 + 2^a q)^{2 l + 1} = 1 + 2^a q'$
+(\leandecl{GR.odd\_pow\_expand}{273}): this holds for $l = 0$, and if it holds for $l$, then
+\[
+  (1 + 2^a q)^{2 l + 3}
+  = (1 + 2^a q')(1 + 2^a q)^2
+  = 1 + 2^a\bigl(q' + 2(q + 2^{a-1} q^2 + 2^{a-1} q' (2 q + 2^a q^2))\bigr),
+\]
+whose parenthesized factor lies in $q' + 2 R_s \subseteq R_s^{\times}$. Now suppose
+$s \ge 1$ and $u^k = 1$. If $k = 0$, then $2^{s-1} \mid 0$. If $k > 0$, write
+$k = 2^t (2 l + 1)$ with $t, l \in \N$ (\leandecl{GR.nat\_eq\_two\_pow\_mul\_odd}{292}). By
+part~(1) and the preceding claim applied to $a = t + 1 \ge 1$, we have
+$1 = u^k = (u^{2^t})^{2 l + 1} = (1 + 2^{t+1} q_t)^{2 l + 1} = 1 + 2^{t+1} q'$ for some
+$q' \in R_s^{\times}$. Thus $2^{t+1} = (2^{t+1} q')(q')^{-1} = 0$ in $R_s$, which forces
+$t + 1 \ge s$, i.e.\ $2^{s-1} \mid 2^t \mid k$. The multiplicative and injectivity
+properties of $\bar{k} \mapsto u^{\bar{k}}$ follow immediately because $u^{2^{s-1}} = 1$.
+
+(3) By definition $u - 1 = 2 \omega$ with $\omega \in R_s^{\times}$. Since
+$u^2 - 1 = 4(\omega + \omega^2)$, induction on $l$ shows that for every $l \in \N$ there
+exists $y_l \in R_s$ with $u^{2 l} = 1 + 4 y_l$ (\leandecl{GR.u\_even\_pow\_sub\_one}{325}).
+If $k = 2 l$ is even, then $u^k + 1 = 2(1 + 2 y_l)$ with $1 + 2 y_l \in R_s^{\times}$. If
+$k = 2 l + 1$ is odd, then
+\[
+  u^k + 1 = (1 + 2 \omega)(1 + 4 y_l) + 1
+  = 2\bigl((1 + \omega) + 2(y_l + 2 \omega y_l)\bigr),
+\]
+and $(1 + \omega) + 2(y_l + 2 \omega y_l) \in R_s^{\times}$ because
+$1 + \omega \in R_s^{\times}$.
+
+(4) If $(2 q) c = 0$ with $q \in R_s^{\times}$, then $2 c = q^{-1}((2 q) c) = 0$.
+\end{proof}
+
+\subsection{Fourier projectors and the master killing lemma}
+
+For $s \in \N$, set $\zeta_s = \exp(2 \pi i / 2^s) \in \C$ (\leandecl{zeta}{456}), so that
+$\zeta_s^{2^s} = 1$, $\zeta_s^m \ne 1$ for $0 < m < 2^s$, and
+$\overline{\zeta_s} = \zeta_s^{-1}$ (\leandecl{zeta\_pow\_two\_pow}{459},
+\leandecl{zeta\_pow\_ne\_one}{470}, \leandecl{conj\_zeta}{556}). For $a \in \Z/2^s \Z$ with
+canonical lift $\widetilde{a} \in \{0, \dots, 2^s - 1\}$, put
+$e_s(a) = \zeta_s^{\widetilde{a}}$ (\leandecl{zmodChar}{498}), which is an additive
+character $\Z/2^s \Z \to \C^{\times}$ with $e_s(a) \ne 1$ for $a \ne 0$
+(\leandecl{zmodChar\_add}{511}, \leandecl{zmodChar\_ne\_one\_of\_ne\_zero}{518}). Define the
+symmetric bicharacter $\langle \cdot, \cdot \rangle_s : R_s \times R_s \to \C^{\times}$ by
+\[
+  \langle \ell, r \rangle_s = e_s(\ell_1 r_1 + \ell_2 r_2),
+  \qquad \ell = (\ell_1, \ell_2), \; r = (r_1, r_2) \in R_s
+\]
+(\leandecl{grChar}{525}). It satisfies the following elementary identities for all
+$\ell, \ell', r, r', w \in R_s$:
+\begin{itemize}
+  \item \emph{Biadditivity and conjugation:}
+    $\langle \ell, r + r' \rangle_s = \langle \ell, r \rangle_s \langle \ell, r' \rangle_s$,
+    $\langle \ell + \ell', r \rangle_s = \langle \ell, r \rangle_s \langle \ell', r \rangle_s$,
+    and $\overline{\langle \ell, r \rangle_s} = \langle \ell, -r \rangle_s
+    = \langle -\ell, r \rangle_s$ (\leandecl{grChar\_add\_right}{528},
+    \leandecl{grChar\_add\_left}{536}, \leandecl{conj\_grChar}{563}).
+  \item \emph{Orthogonality and nondegeneracy:}
+    $\sum_{\ell \in R_s} \langle \ell, r \rangle_s = |R_s| \, \delta_{r, 0}$ and
+    $\sum_{r \in R_s} \langle \ell, r \rangle_s = |R_s| \, \delta_{\ell, 0}$: indeed, if
+    $r = (r_1, r_2) \ne 0$, then $\ell^{\star} = (1, 0)$ (if $r_1 \ne 0$) or
+    $\ell^{\star} = (0, 1)$ (if $r_2 \ne 0$) satisfies
+    $\langle \ell^{\star}, r \rangle_s \ne 1$, and translating $\ell \mapsto \ell^{\star} + \ell$
+    gives $\langle \ell^{\star}, r \rangle_s S = S$ and hence $S = 0$
+    (\leandecl{sum\_grChar\_left}{572}, \leandecl{sum\_grChar\_right}{596}). In particular,
+    if $\langle \ell, r \rangle_s = \langle \ell', r \rangle_s$ for all $r \in R_s$, then
+    $\ell = \ell'$ (\leandecl{eq\_of\_grChar\_eq}{603}).
+  \item \emph{Adjoint of ring multiplication:} Setting
+    $w^*(\ell) = \bigl(w_1 \ell_1 + w_2 \ell_2, \; -w_2 \ell_1 + (w_1 - w_2) \ell_2\bigr)$
+    for $w = (w_1, w_2) \in R_s$ (\leandecl{mulAdj}{615}), comparison with~\eqref{eq:gr-mul}
+    gives $\langle \ell, w r \rangle_s = \langle w^*(\ell), r \rangle_s$, and by
+    nondegeneracy $(w w')^*(\ell) = (w')^*(w^*(\ell))$ (\leandecl{grChar\_mul\_right}{618},
+    \leandecl{mulAdj\_mul}{626}).
+\end{itemize}
+
+\begin{lemma}[Master real-character killing lemma; \leandecl{real\_simple\_kills\_two}{696}]\label{lem:killing}
+Let $P$ be a finite group and let $V$ be a simple finite-dimensional complex representation
+of $P$ with action $\rho : P \to \mathrm{GL}_{\C}(V)$ whose character
+$\chi_V(h) = \mathrm{tr}(\rho(h))$ lies in $\R$ for all $h \in P$. Let $s \ge 1$ and let
+$\phi : R_s \to P$ satisfy $\phi(0) = 1$, $\phi(r_1 + r_2) = \phi(r_1) \phi(r_2)$ for all
+$r_1, r_2 \in R_s$, and the projective $u$-normalization condition
+\begin{equation}\label{eq:u-norm}
+  \forall g \in P, \; \exists k \in \Z/2^{s-1}\Z, \; \forall r \in R_s, \qquad
+  \rho(g)^{-1} \rho(\phi(r)) \rho(g) = \rho\bigl(\phi(u^k r)\bigr).
+\end{equation}
+Then $\rho(\phi(2 a)) = \mathrm{id}_V$ for every $a \in R_s$.
+\end{lemma}
+
+\begin{proof}
+Write $\psi(r) = \rho(\phi(r)) \in \mathrm{End}_{\C}(V)$, so $\psi(0) = \mathrm{id}_V$ and
+$\psi(r_1 + r_2) = \psi(r_1) \circ \psi(r_2)$. For each $\ell \in R_s$, define the character
+eigenspace $V_{\ell}$ and Fourier operator $e_{\ell} \in \mathrm{End}_{\C}(V)$
+(\leandecl{fourierProj}{633}) by
+\[
+  V_{\ell} = \bigl\{v \in V : \psi(r) v = \langle \ell, r \rangle_s v
+    \text{ for all } r \in R_s\bigr\},
+  \qquad
+  e_{\ell} = \frac{1}{|R_s|} \sum_{r \in R_s} \langle \ell, -r \rangle_s \, \psi(r).
+\]
+For any $r_0 \in R_s$ and $v \in V$, reindexing the sum via $r \mapsto r + r_0$ yields
+$\psi(r_0)(e_{\ell} v) = \langle \ell, r_0 \rangle_s (e_{\ell} v)$, so
+$\mathrm{im}(e_{\ell}) \subseteq V_{\ell}$ (\leandecl{psi\_fourierProj}{652}). Conversely,
+if $v \in V_{\ell'}$, then
+$e_{\ell} v = |R_s|^{-1} \bigl(\sum_{r \in R_s} \langle \ell' - \ell, r \rangle_s\bigr) v
+= \delta_{\ell', \ell} \, v$ by character orthogonality
+(\leandecl{fourierProj\_apply\_eig}{637}). Consequently $e_{\ell}^2 = e_{\ell}$ for every
+$\ell \in R_s$, and orthogonality in $\ell$ gives
+$\sum_{\ell \in R_s} e_{\ell} = \mathrm{id}_V$ (\leandecl{fourierProj\_idem}{672},
+\leandecl{sum\_fourierProj}{679}).
+
+Because $V$ is simple, $V$ contains a nonzero vector (\leandecl{simple\_exists\_ne\_zero}{398}),
+so $\sum_{\ell \in R_s} e_{\ell} = \mathrm{id}_V$ yields some $\ell_0 \in R_s$ with
+$e_{\ell_0} \ne 0$. Any idempotent endomorphism $e \in \mathrm{End}_{\C}(V)$ factors through
+its image as $e = \iota \circ \pi$ with $\pi \circ \iota = \mathrm{id}_{\mathrm{im}(e)}$, so
+$\mathrm{tr}(e) = \mathrm{tr}(\pi \circ \iota) = \dim_{\C}(\mathrm{im}(e))$
+(\leandecl{trace\_idempotent\_eq\_finrank}{440}). Since $e_{\ell_0} \ne 0$, we have
+$\dim_{\C}(\mathrm{im}(e_{\ell_0})) \ge 1$ and hence $\mathrm{tr}(e_{\ell_0}) \ne 0$. Now
+$\mathrm{tr}(\psi(r)) = \chi_V(\phi(r)) \in \R$ for all $r \in R_s$, so
+$\overline{\mathrm{tr}(\psi(r))} = \mathrm{tr}(\psi(r))$. Taking complex conjugates gives
+\[
+  \overline{\mathrm{tr}(e_{\ell_0})}
+  = \frac{1}{|R_s|} \sum_{r \in R_s}
+      \overline{\langle \ell_0, -r \rangle_s} \, \overline{\mathrm{tr}(\psi(r))}
+  = \frac{1}{|R_s|} \sum_{r \in R_s}
+      \langle -\ell_0, -r \rangle_s \, \mathrm{tr}(\psi(r))
+  = \mathrm{tr}(e_{-\ell_0}).
+\]
+Therefore $\mathrm{tr}(e_{-\ell_0}) \ne 0$, which forces $e_{-\ell_0} \ne 0$; choosing
+$v_1 \in V$ with $w_0 = e_{-\ell_0} v_1 \ne 0$ gives a nonzero vector
+$w_0 \in V_{-\ell_0}$.
+
+Next, for each $m \in \Z/2^{s-1}\Z$, put $\ell(m) = (u^m)^*(\ell_0) \in R_s$, and define the
+$\C$-subspace
+\[
+  W = \sum_{m \in \Z/2^{s-1}\Z} V_{\ell(m)} \subseteq V.
+\]
+Since $\ell(0) = \ell_0$ and $0 \ne \mathrm{im}(e_{\ell_0}) \subseteq V_{\ell_0} \subseteq W$,
+we have $W \ne 0$. For any $g \in P$, let $k \in \Z/2^{s-1}\Z$ satisfy~\eqref{eq:u-norm}. If
+$v \in V_{\ell(m)}$ and $r \in R_s$, then by~\eqref{eq:u-norm}, Lemma~\ref{lem:gr-u}(2), and
+multiplicativity of the adjoint,
+\[
+  \psi(r)(\rho(g) v)
+  = \rho(g)\bigl(\rho(g)^{-1} \psi(r) \rho(g) v\bigr)
+  = \rho(g)\bigl(\psi(u^k r) v\bigr)
+  = \langle \ell(m), u^k r \rangle_s \, \rho(g) v
+  = \langle \ell(m + k), r \rangle_s \, \rho(g) v,
+\]
+so $\rho(g) v \in V_{\ell(m + k)} \subseteq W$. Thus $W$ is a nonzero $P$-invariant subspace
+of the simple $\C[P]$-module $V$, whence $W = V$ (\leandecl{simple\_subrep\_eq\_top}{410}).
+
+In particular, $w_0 \in W$. If $\ell(m) \ne -\ell_0$ for every $m \in \Z/2^{s-1}\Z$, then
+$e_{-\ell_0}$ annihilates every summand $V_{\ell(m)}$ and hence vanishes on $W$,
+contradicting $e_{-\ell_0} w_0 = w_0 \ne 0$. Therefore there exists
+$m_0 \in \Z/2^{s-1}\Z$ with $\ell(m_0) = -\ell_0$. Unfolding the adjoint gives
+$\langle \ell_0, u^{m_0} r \rangle_s = \langle -\ell_0, r \rangle_s = \langle \ell_0, -r \rangle_s$,
+and hence $\langle \ell_0, (u^{m_0} + 1) r \rangle_s = 1$, for all $r \in R_s$. By
+Lemma~\ref{lem:gr-u}(3), $u^{m_0} + 1 = 2 q$ for some unit $q \in R_s^{\times}$. Substituting
+$r = q^{-1} b$ gives
+\[
+  \langle \ell_0, 2 b \rangle_s = 1
+  \qquad \text{for all } b \in R_s.
+\]
+Consequently, for every $m \in \Z/2^{s-1}\Z$, every $v \in V_{\ell(m)}$, and every
+$a \in R_s$,
+\[
+  \psi(2 a) v = \langle \ell(m), 2 a \rangle_s v
+  = \langle \ell_0, 2(u^m a) \rangle_s v = v.
+\]
+Since the subspaces $V_{\ell(m)}$ span $W = V$, it follows that
+$\rho(\phi(2 a)) = \psi(2 a) = \mathrm{id}_V$ for all $a \in R_s$.
+\end{proof}
+
+\section{An Explicit Counterexample of Order \texorpdfstring{$2^{25}$}{2 to 25}}\label{sec:p25}
+
+We now construct the finite $2$-group $P_{25}$ proving Theorem~\ref{thm:p25}. Write
+$u_3 = (1, 2) \in R_3^{\times}$ (of order $4$) and $u_4 = (1, 2) \in R_4^{\times}$ (of order
+$8$). Define the additive doubling map $\lambda_2 : R_3 \to R_4$ and the canonical reduction
+$\pi_4 : \Z/8\Z \to \Z/4\Z$ (\leandecl{lift2}{835}, \leandecl{mod4}{919}) by
+\[
+  \lambda_2(a_1, a_2)
+  = \bigl(2 \widetilde{a_1} \bmod 16, \; 2 \widetilde{a_2} \bmod 16\bigr),
+  \qquad
+  \pi_4(k \bmod 8) = k \bmod 4,
+\]
+where $\widetilde{a_i} \in \{0, \dots, 7\}$ is the canonical representative of
+$a_i \in \Z/8\Z$. Because $2(x + 8 q) \equiv 2 x \pmod{16}$, the map $\lambda_2$ is an
+additive homomorphism (\leandecl{lift2\_add}{854}) with the following three properties:
+\begin{enumerate}
+  \item \emph{Image in $2 R_4$:}
+    $\lambda_2(a_1, a_2) = 2(\widetilde{a_1} \bmod 16, \widetilde{a_2} \bmod 16) \in 2 R_4$
+    for every $(a_1, a_2) \in R_3$ (\leandecl{lift2\_\allowbreak{}eq\_two\_mul}{866});
+  \item \emph{Injectivity:} if $\lambda_2(a_1, a_2) = 0$, then $16 \mid 2 \widetilde{a_i}$
+    so $8 \mid \widetilde{a_i}$ and $(a_1, a_2) = 0$
+    (\leandecl{eq\_zero\_of\_\allowbreak{}lift2\_eq\_zero}{873});
+  \item \emph{Equivariance:} using~\eqref{eq:gr-mul},
+    $\lambda_2(u_3 x) = u_4 \lambda_2(x)$ for all $x \in R_3$
+    (\leandecl{lift2\_u\_mul}{884}), so induction gives
+    $\lambda_2(u_3^m x) = u_4^m \lambda_2(x)$ for all $m \in \N$
+    (\leandecl{lift2\_u\_pow\_mul}{911}). Since $\pi_4$ is a homomorphism and $u_3^4 = 1$,
+    every $k_1 \in \Z/4\Z$, $k_2 \in \Z/8\Z$, and $x, y \in R_3$ satisfy
+    (\leandecl{lift2\_compat}{941})
+    \begin{equation}\label{eq:lift2-compat}
+      \lambda_2\bigl((u_3^{k_1} x)(u_3^{\pi_4(k_2) - k_1} y)\bigr)
+      = \lambda_2\bigl(u_3^{\pi_4(k_2)} x y\bigr)
+      = u_4^{k_2} \lambda_2(x y).
+    \end{equation}
+\end{enumerate}
+
+Define the underlying set
+$P_{25} = R_3 \times R_3 \times R_4 \times (\Z/4\Z) \times (\Z/8\Z)$ (\leandecl{P25}{951})
+with multiplication, identity, and inverse (\leandecl{P25.mul}{977},
+\leandecl{P25.one}{984}, \leandecl{P25.inv}{986}) given by
+\begin{align*}
+  (a, b, c, k_1, k_2) \cdot (a', b', c', k_1', k_2')
+  &= \bigl(a + u_3^{k_1} a', \; b + u_3^{\pi_4(k_2) - k_1} b', \\
+  &\qquad c + u_4^{k_2} c' + \lambda_2(a \cdot u_3^{\pi_4(k_2) - k_1} b'), \;
+    k_1 + k_1', \; k_2 + k_2'\bigr), \\
+  1_{P_{25}} &= (0, 0, 0, 0, 0), \\
+  (a, b, c, k_1, k_2)^{-1}
+  &= \bigl(-u_3^{-k_1} a, \; -u_3^{-(\pi_4(k_2) - k_1)} b, \;
+    u_4^{-k_2}(\lambda_2(a b) - c), \; -k_1, \; -k_2\bigr).
+\end{align*}
+
+\begin{proof}[Proof of Theorem~\ref{thm:p25}]
+We first check that $P_{25}$ is a finite $2$-group of order $2^{25}$
+(\leandecl{P25.instGroup}{993}, \leandecl{P25.card\_p25}{972},
+\leandecl{P25.isPGroup}{1076}). For associativity, only the $R_4$-coordinate requires
+inspection: using additivity of $\lambda_2$ and~\eqref{eq:lift2-compat}, for three elements $g_1 = (a_1, b_1, c_1, k_1, k_2)$, $g_2 = (a_2, b_2, c_2, l_1, l_2)$, and
+$g_3 = (a_3, b_3, c_3, m_1, m_2)$, the $R_4$-coordinate of $(g_1 g_2) g_3$ equals
+\begin{align*}
+  &c_1 + u_4^{k_2} c_2 + \lambda_2\bigl(a_1 u_3^{\pi_4(k_2) - k_1} b_2\bigr)
+    + u_4^{k_2 + l_2} c_3
+    + \lambda_2\bigl((a_1 + u_3^{k_1} a_2) u_3^{\pi_4(k_2 + l_2) - (k_1 + l_1)} b_3\bigr) \\
+  &\quad = c_1 + u_4^{k_2}\bigl(c_2 + u_4^{l_2} c_3
+      + \lambda_2(a_2 u_3^{\pi_4(l_2) - l_1} b_3)\bigr)
+    + \lambda_2\bigl(a_1 u_3^{\pi_4(k_2) - k_1}
+      (b_2 + u_3^{\pi_4(l_2) - l_1} b_3)\bigr),
+\end{align*}
+matching the $R_4$-entry of $g_1 (g_2 g_3)$. For left inverses, given $g = (a, b, c, k_1, k_2)$,
+the $R_4$-entry of $g^{-1} g$ is
+\[
+  u_4^{-k_2}\bigl(\lambda_2(a b) - c\bigr) + u_4^{-k_2} c
+    + \lambda_2\bigl((-u_3^{-k_1} a) u_3^{\pi_4(-k_2) + k_1} b\bigr)
+  = u_4^{-k_2} \lambda_2(a b) - u_4^{-k_2} \lambda_2(a b) = 0
+\]
+by~\eqref{eq:lift2-compat}, and the remaining coordinates cancel directly. The order of
+$P_{25}$ is
+\[
+  |P_{25}| = |R_3| \cdot |R_3| \cdot |R_4| \cdot 4 \cdot 8
+  = 2^6 \cdot 2^6 \cdot 2^8 \cdot 2^2 \cdot 2^3 = 2^{25}.
+\]
+
+Next, we verify that $Z(P_{25})$ is elementary abelian
+(\leandecl{P25.center\_sq\_eq\_one}{1081}). Let $z = (a, b, c, k_1, k_2) \in Z(P_{25})$:
+\begin{enumerate}
+  \item From $z \cdot (1, 0, 0, 0, 0) = (1, 0, 0, 0, 0) \cdot z$, comparing the first and
+    third coordinates yields $a + u_3^{k_1} = 1 + a$ and $c = c + \lambda_2(b)$. Hence
+    $u_3^{k_1} = 1$, so $k_1 = 0$ by Lemma~\ref{lem:gr-u}(2), and $\lambda_2(b) = 0$, so
+    $b = 0$ by injectivity of $\lambda_2$.
+  \item From $z \cdot (0, 0, 1, 0, 0) = (0, 0, 1, 0, 0) \cdot z$, the third coordinate gives
+    $c + u_4^{k_2} = 1 + c$, so $u_4^{k_2} = 1$ and $k_2 = 0$ by Lemma~\ref{lem:gr-u}(2).
+  \item Substituting $k_1 = 0$ and $k_2 = 0$ into
+    $z \cdot (0, 1, 0, 0, 0) = (0, 1, 0, 0, 0) \cdot z$, the third coordinate gives
+    $c + \lambda_2(a) = c$, so $a = 0$.
+  \item Finally, commuting $z = (0, 0, c, 0, 0)$ with $(0, 0, 0, 0, 1)$ gives $u_4 c = c$,
+    i.e.\ $(u_4 - 1) c = 0$. By Lemma~\ref{lem:gr-u}(3)--(4), $2 c = 0$.
+\end{enumerate}
+Thus $Z(P_{25}) = \{(0, 0, c, 0, 0) : c \in R_4, \; 2 c = 0\} \cong C_2 \times C_2$, and
+every $z \in Z(P_{25})$ satisfies $z^2 = (0, 0, 2 c, 0, 0) = 1_{P_{25}}$.
+
+Finally, define three additive-to-multiplicative embeddings $\iota_C : R_4 \to P_{25}$ and
+$\iota_A, \iota_B : R_3 \to P_{25}$ by $\iota_C(r) = (0, 0, r, 0, 0)$,
+$\iota_A(r) = (r, 0, 0, 0, 0)$, and $\iota_B(r) = (0, r, 0, 0, 0)$
+(\leandecl{P25.inC}{1123}, \leandecl{P25.inA}{1124}, \leandecl{P25.inB}{1125}). For any
+$g = (a, b, c, k_1, k_2) \in P_{25}$, expanding $g^{-1} (\cdot) g$ via~\eqref{eq:lift2-compat}
+yields (\leandecl{P25.conj\_inC}{1127}, \leandecl{P25.conj\_inA}{1140},
+\leandecl{P25.conj\_inB}{1155})
+\begin{align*}
+  g^{-1} \iota_C(r) g &= \iota_C\bigl(u_4^{-k_2} r\bigr)
+    && (r \in R_4), \\
+  g^{-1} \iota_A(r) g &= \iota_A\bigl(u_3^{-k_1} r\bigr) \cdot
+    \iota_C\Bigl(\lambda_2\bigl((u_3^{-k_1} r)(u_3^{\pi_4(-k_2) + k_1} b)\bigr)\Bigr)
+    && (r \in R_3), \\
+  g^{-1} \iota_B(r) g &= \iota_B\bigl(u_3^{-(\pi_4(k_2) - k_1)} r\bigr) \cdot
+    \iota_C\bigl(-u_4^{-k_2} \lambda_2(a r)\bigr)
+    && (r \in R_3).
+\end{align*}
+Let $V$ be any simple finite-dimensional complex representation of $P_{25}$ with real-valued
+character and action $\rho$. First apply Lemma~\ref{lem:killing} to $\iota_C : R_4 \to P_{25}$
+to obtain $\rho(\iota_C(2 c')) = \mathrm{id}_V$ for all $c' \in R_4$. Since
+$\lambda_2(R_3) \subseteq 2 R_4$ is an ideal input for multiplication by $-u_4^{-k_2}$, both
+$\iota_C$-factors in the conjugation identities for $\iota_A$ and $\iota_B$ lie in
+$\ker(\rho)$. Hence
+\[
+  \rho(g)^{-1} \rho(\iota_A(r)) \rho(g) = \rho\bigl(\iota_A(u_3^{-k_1} r)\bigr),
+  \qquad
+  \rho(g)^{-1} \rho(\iota_B(r)) \rho(g) = \rho\bigl(\iota_B(u_3^{-(\pi_4(k_2) - k_1)} r)\bigr)
+\]
+for all $g \in P_{25}$ and $r \in R_3$. Two further applications of Lemma~\ref{lem:killing}
+give $\rho(\iota_A(2 a')) = \mathrm{id}_V$ and $\rho(\iota_B(2 b')) = \mathrm{id}_V$ for all
+$a', b' \in R_3$ (\leandecl{P25.real\_simple\_kills\_x\_and\_y}{1171}). In particular, the
+elements $x = \iota_A(2)$ and $y = \iota_B(2)$ both belong to $K(P_{25})$. However,
+\[
+  x y = \bigl(2, 2, \lambda_2(4), 0, 0\bigr) = \bigl(2, 2, (8, 0), 0, 0\bigr)
+  \ne \bigl(2, 2, (0, 0), 0, 0\bigr) = y x,
+\]
+since $8 \not\equiv 0 \pmod{16}$ (\leandecl{P25.inA\_two\_mul\_inB\_two\_ne}{1207}). This
+establishes \leandecl{exists\_\allowbreak{}counterexample\_\allowbreak{}card\_two\_pow\_25}{2051}
+and \leandecl{mathoverflow\_414333}{2203}.
+\end{proof}
+
+\section{Arbitrarily Large Derived Length and Nilpotency Class}\label{sec:unbounded}
+
+\subsection{The unitriangular-torus semidirect product \texorpdfstring{$P(n, s)$}{P(n, s)}}
+
+Let $n, s \in \N$ with $s \ge 1$. Denote by $U_n(R_s)$ the group of $n \times n$ upper
+unitriangular matrices over $R_s$, i.e.\ matrices $A = (A_{i, j})_{0 \le i, j < n}$ with
+$A_{i, i} = 1$ and $A_{i, j} = 0$ for $j < i$ (\leandecl{UT}{1225}). If $N = A - I$ is
+strictly upper triangular, induction on $k$ shows that $(N^k)_{i, j} = 0$ whenever
+$j < i + k$, so $N^n = 0$ (\leandecl{UT.strict\_pow\_zero}{1259}), and the truncated
+geometric series $A^{-1} = \sum_{k=0}^{n-1} (-N)^k$ is an upper unitriangular two-sided
+inverse of $A$ (\leandecl{UT.invMat}{1272}, \leandecl{UT.instGroup}{1324}). Since $U_n(R_s)$
+is in bijection with $R_s^{\{(i, j) : 0 \le i < j < n\}}$ (\leandecl{UT.equivFun}{1340}), its
+cardinality is $|U_n(R_s)| = (2^{2 s})^{n(n-1)/2} = 2^{s n(n-1)}$
+(\leandecl{UT.card\_ut}{1361}).
+
+For $0 \le i < j < n$ and $r \in R_s$, define the elementary transvection
+$T_{i, j}(r) = I + r E_{i, j} \in U_n(R_s)$, where $E_{i, j}$ is the matrix unit with $1$ in
+position $(i, j)$ and $0$ elsewhere (\leandecl{UT.transv}{1365}). Since $E_{i, j}^2 = 0$, we
+have $T_{i, j}(0) = I$, $T_{i, j}(r_1 + r_2) = T_{i, j}(r_1) T_{i, j}(r_2)$, and
+$T_{i, j}(r)^{-1} = T_{i, j}(-r)$ (\leandecl{UT.transv\_add}{1400},
+\leandecl{UT.transv\_inv}{1409}). For every triple $0 \le i < l < j < n$ and every
+$a, b \in R_s$, using $E_{i, l} E_{l, j} = E_{i, j}$ and $E_{l, j} E_{i, l} = 0$ yields the
+Steinberg commutator identity (\leandecl{UT.commutator\_transv}{1415})
+\begin{equation}\label{eq:steinberg}
+  \bigl[T_{i, l}(a), \, T_{l, j}(b)\bigr]
+  = T_{i, l}(a) T_{l, j}(b) T_{i, l}(-a) T_{l, j}(-b)
+  = T_{i, j}(a b).
+\end{equation}
+
+Define the abelian $2$-torus $\cT_{n, s} = (\Z/2^{s-1}\Z)^{n-1}$ (\leandecl{UT.Torus}{1453}). For $k = (k_1, \dots, k_{n-1}) \in \cT_{n, s}$ and
+$i \in \{0, \dots, n - 1\}$, set $\varepsilon_i(k) = 0$ if $i = 0$ and
+$\varepsilon_i(k) = k_i$ if $i \ge 1$ (\leandecl{UT.torusExp}{1455}), which is additive in
+$k$. Define $\alpha : \cT_{n, s} \to \mathrm{Aut}(U_n(R_s))$ entrywise by
+\[
+  \bigl(\alpha(k)(A)\bigr)_{i, j} = u^{\varepsilon_i(k) - \varepsilon_j(k)} A_{i, j}
+\]
+(\leandecl{UT.act}{1470}). By Lemma~\ref{lem:gr-u}(2),
+$u^{\varepsilon_i(k) - \varepsilon_l(k)} u^{\varepsilon_l(k) - \varepsilon_j(k)}
+= u^{\varepsilon_i(k) - \varepsilon_j(k)}$, so $\alpha$ is an action of $\cT_{n, s}$ by
+group automorphisms on $U_n(R_s)$ satisfying
+$\alpha(k)(T_{i, j}(r)) = T_{i, j}\bigl(u^{\varepsilon_i(k) - \varepsilon_j(k)} r\bigr)$
+(\leandecl{UT.act\_add}{1485}, \leandecl{UT.act\_mul}{1492},
+\leandecl{UT.act\_transv}{1503}). Form the semidirect product (\leandecl{PG}{1521},
+\leandecl{PG.instGroup}{1540})
+\[
+  P(n, s) = U_n(R_s) \rtimes_{\alpha} \cT_{n, s},
+  \qquad (A, k) \cdot (B, l) = \bigl(A \, \alpha(k)(B), \; k + l\bigr),
+\]
+with identity $(I, 0)$ and inverse $(A, k)^{-1} = \bigl(\alpha(-k)(A^{-1}), -k\bigr)$. Its
+cardinality is $|P(n, s)| = 2^{s n(n-1) + (s-1)(n-1)}$, so $P(n, s)$ is a finite $2$-group
+(\leandecl{PG.isPGroup}{1561}). Writing $\iota : U_n(R_s) \hookrightarrow P(n, s)$ for the
+normal embedding $\iota(A) = (A, 0)$ (\leandecl{PG.inU}{1569}), every
+$g = (M, k) \in P(n, s)$ and $A \in U_n(R_s)$ satisfy (\leandecl{PG.conj\_inU}{1583})
+\begin{equation}\label{eq:pg-conj}
+  g^{-1} \iota(A) g = \iota\bigl(\alpha(-k)(M^{-1} A M)\bigr).
+\end{equation}
+
+\begin{lemma}[Elementary abelian center; \leandecl{PG.center\_sq\_eq\_one}{1594}]\label{lem:pg-center}
+For all integers $n \ge 3$ and $s \ge 1$, every central element $z \in Z(P(n, s))$ satisfies
+$z^2 = 1$; explicitly, $Z(P(n, s)) = \{\iota(T_{0, n-1}(c)) : c \in R_s, \; 2 c = 0\}
+\cong C_2 \times C_2$.
+\end{lemma}
+
+\begin{proof}
+Let $z = (M, k) \in Z(P(n, s))$.
+\begin{enumerate}
+  \item \emph{Triviality of $k$:} Fix $j \in \{1, \dots, n - 1\}$. Comparing the
+    $(0, j)$-entry in the $U_n(R_s)$-component of
+    $\iota(T_{0, j}(1)) \cdot z = z \cdot \iota(T_{0, j}(1))$ gives
+    $M_{0, j} + 1 = M_{0, j} + u^{-k_j}$ (using $M_{j, j} = 1$, $M_{0, 0} = 1$, and
+    $\varepsilon_0(k) - \varepsilon_j(k) = -k_j$). Thus $u^{-k_j} = 1$, so $-k_j = 0$ and
+    $k_j = 0$ by Lemma~\ref{lem:gr-u}(2). Hence $k = 0$.
+  \item \emph{Concentration in the $(0, n - 1)$ corner:} Since $k = 0$, commuting $z$ with
+    $\iota(T_{p, q}(1))$ gives $T_{p, q}(1) M = M T_{p, q}(1)$ and therefore
+    $E_{p, q} M = M E_{p, q}$ for all $0 \le p < q < n$. Consider any $0 \le a < b < n$ with
+    $(a, b) \ne (0, n - 1)$:
+    \begin{itemize}
+      \item if $a = 0$, then $b < n - 1$, and evaluating $M E_{b, n-1} = E_{b, n-1} M$ at
+        $(0, n - 1)$ gives $M_{0, b} = 0$ (since $b > a = 0$);
+      \item if $a > 0$, then evaluating $E_{0, a} M = M E_{0, a}$ at $(0, b)$ gives
+        $M_{a, b} = 0$ (since $a < b$).
+    \end{itemize}
+    Thus $M = T_{0, n-1}(c)$, where $c = M_{0, n-1} \in R_s$.
+  \item \emph{Exponent $2$:} Define $k^{\star} = (-1, \dots, -1) \in \cT_{n, s}$. Since
+    $n - 1 \ge 2 > 0$, we have $\varepsilon_0(k^{\star}) - \varepsilon_{n-1}(k^{\star}) = 1$.
+    Comparing the $(0, n - 1)$-entry of $(I, k^{\star}) \cdot z = z \cdot (I, k^{\star})$
+    yields $u c = c$, so $(u - 1) c = 0$, and Lemma~\ref{lem:gr-u}(3)--(4) gives $2 c = 0$.
+\end{enumerate}
+Therefore $z^2 = \iota\bigl(T_{0, n-1}(c)^2\bigr) = \iota(T_{0, n-1}(2 c)) = \iota(I) = 1$.
+\end{proof}
+
+\subsection{Downward gap induction and the Steinberg commutator tree}
+
+\begin{lemma}[High-gap factorization; \leandecl{PG.kill\_high\_gap}{1726}]\label{lem:high-gap}
+Let $n, s \in \N$ with $s \ge 1$, let $\rho : P(n, s) \to \mathrm{GL}_{\C}(V)$ be a group
+homomorphism, and let $\delta, e \in \N$. Suppose $\rho(\iota(T_{a, b}(2^e r))) = \mathrm{id}_V$
+for all $0 \le a < b < n$ with $b - a > \delta$ and all $r \in R_s$. If $Z \in U_n(R_s)$
+satisfies
+\begin{enumerate}
+  \item $Z_{a, b} = 0$ for all $0 \le a < b < n$ with $b - a \le \delta$, and
+  \item $Z_{a, b} \in 2^e R_s$ for all $0 \le a < b < n$,
+\end{enumerate}
+then $\rho(\iota(Z)) = \mathrm{id}_V$.
+\end{lemma}
+
+\begin{proof}
+We prove by induction on $m \in \N$ that $\rho(\iota(W)) = \mathrm{id}_V$ for every
+$W \in U_n(R_s)$ satisfying $W_{a, b} \in 2^e R_s$ for all $a < b$ and $W_{a, b} = 0$ for
+all $0 < b - a \le \gamma$, whenever $\gamma \ge \delta$ and $n - \gamma \le m$. When
+$m = 0$, every pair $0 \le a < b < n$ has $b - a < n \le \gamma$, so $W = I$ and
+$\rho(\iota(I)) = \mathrm{id}_V$.
+
+For the step from $m$ to $m + 1$, suppose $\gamma \ge \delta$ and $n - \gamma \le m + 1$.
+Enumerate the set of pairs $S_{\gamma + 1} = \{(a_0, b_0) : 0 \le a_0 < b_0 < n, \;
+b_0 - a_0 = \gamma + 1\}$. If $W$ vanishes on gaps $1, \dots, \gamma$, has all strict
+upper-triangular entries in $2^e R_s$, and vanishes on a subset $J \subseteq S_{\gamma + 1}$,
+then for any $(a_0, b_0) \in S_{\gamma + 1} \setminus J$, put
+$W' = T_{a_0, b_0}(-W_{a_0, b_0}) W \in U_n(R_s)$, whose entries are
+\[
+  W'_{a, b} = W_{a, b} - \delta_{a, a_0} \, W_{a_0, b_0} \, W_{b_0, b}.
+\]
+The correction term is nonzero only when $a = a_0$ and $b \ge b_0$, in which case
+$b - a = (b_0 - a_0) + (b - b_0) \ge \gamma + 1$, with equality only when $b = b_0$ (giving
+$W'_{a_0, b_0} = W_{a_0, b_0} - W_{a_0, b_0} \cdot 1 = 0$), and every entry of $W'$ still
+lies in $2^e R_s$. Moreover, writing $W_{a_0, b_0} = 2^e r_0$ and using
+$b_0 - a_0 = \gamma + 1 > \delta$, we have $\rho(\iota(T_{a_0, b_0}(W_{a_0, b_0}))) = \mathrm{id}_V$
+and hence $\rho(\iota(W)) = \rho(\iota(T_{a_0, b_0}(W_{a_0, b_0}))) \rho(\iota(W')) = \rho(\iota(W'))$.
+Processing all elements of $S_{\gamma + 1}$ in turn leaves a matrix $\widetilde{W} \in U_n(R_s)$
+that vanishes on all gaps $1, \dots, \gamma + 1$, has all strict upper-triangular entries in
+$2^e R_s$, and satisfies $\rho(\iota(W)) = \rho(\iota(\widetilde{W}))$. Since
+$\gamma + 1 \ge \delta$ and $n - (\gamma + 1) \le m$, the induction hypothesis gives
+$\rho(\iota(W)) = \rho(\iota(\widetilde{W})) = \mathrm{id}_V$. Applying this with
+$\gamma = \delta$ and $m = n - \delta$ yields $\rho(\iota(Z)) = \mathrm{id}_V$.
+\end{proof}
+
+\begin{lemma}[Downward gap induction; \leandecl{PG.real\_simple\_kills\_transv}{1855}]\label{lem:pg-transv}
+Let $n \ge 3$ and $s \ge 1$. For every simple finite-dimensional complex representation $V$
+of $P(n, s)$ with real-valued character, every pair $0 \le i < j < n$, and every
+$r \in R_s$, one has $\rho_V\bigl(\iota(T_{i, j}(2^{n - (j - i)} r))\bigr) = \mathrm{id}_V$.
+In particular, $\iota\bigl(T_{i, j}(2^{n - (j - i)} r)\bigr) \in K(P(n, s))$.
+\end{lemma}
+
+\begin{proof}
+Write $\rho = \rho_V$. We prove by induction on $t \in \{0, 1, \dots, n - 2\}$ that
+$\rho\bigl(\iota(T_{i, j}(2^{n - (j - i)} r))\bigr) = \mathrm{id}_V$ for all $0 \le i < j < n$
+with $j - i \ge n - 1 - t$ and all $r \in R_s$.
+
+For $t = 0$, the inequality $j - i \ge n - 1$ forces $i = 0$, $j = n - 1$, and
+$n - (j - i) = 1$. For any $M \in U_n(R_s)$, $(M^{-1})_{0, 0} = M_{n-1, n-1} = 1$ gives
+$M^{-1} T_{0, n-1}(r) M = T_{0, n-1}(r)$, so~\eqref{eq:pg-conj} reduces for
+$g = (M, k) \in P(n, s)$ to
+\[
+  g^{-1} \iota(T_{0, n-1}(r)) g
+  = \iota\bigl(T_{0, n-1}(u^{\varepsilon_0(-k) - \varepsilon_{n-1}(-k)} r)\bigr).
+\]
+Lemma~\ref{lem:killing} applied to $\phi(r) = \iota(T_{0, n-1}(r))$ yields
+$\rho(\iota(T_{0, n-1}(2 r))) = \mathrm{id}_V$ for all $r \in R_s$.
+
+For the induction step, assume the statement holds for $t$ with $t + 1 \le n - 2$, and set
+$\delta = n - 1 - (t + 1) \ge 1$. Pairs with $j - i > \delta$ already satisfy
+$j - i \ge n - 1 - t$, so fix $0 \le i < j < n$ with $j - i = \delta$ (whence
+$n - (j - i) = t + 2$) and define $\phi : R_s \to P(n, s)$ by
+$\phi(r) = \iota(T_{i, j}(2^{t+1} r))$. Then $\phi(0) = 1$ and
+$\phi(r_1 + r_2) = \phi(r_1) \phi(r_2)$. Given $g = (M, k) \in P(n, s)$, let
+$k_0 = \varepsilon_i(-k) - \varepsilon_j(-k) \in \Z/2^{s-1}\Z$. For any $r \in R_s$, put
+\[
+  Y = \alpha(-k)\bigl(M^{-1} T_{i, j}(2^{t+1} r) M\bigr) \in U_n(R_s),
+  \qquad
+  Z = T_{i, j}(-2^{t+1} u^{k_0} r) \, Y \in U_n(R_s),
+\]
+so that $g^{-1} \phi(r) g = \iota(Y)$ by~\eqref{eq:pg-conj} and
+$Y = T_{i, j}(2^{t+1} u^{k_0} r) Z$. For all $0 \le a < b < n$,
+\[
+  Y_{a, b} = u^{\varepsilon_a(-k) - \varepsilon_b(-k)} \cdot
+    2^{t+1} (M^{-1})_{a, i} \, r \, M_{j, b} \in 2^{t+1} R_s.
+\]
+Suppose $0 < b - a \le \delta = j - i$. If $(a, b) = (i, j)$, then
+$(M^{-1})_{i, i} = M_{j, j} = 1$ gives $Y_{i, j} = 2^{t+1} u^{k_0} r$. If $(a, b) \ne (i, j)$,
+then either $a > i$ (so $(M^{-1})_{a, i} = 0$) or $a \le i$ and $b < j$ (so $M_{j, b} = 0$),
+giving $Y_{a, b} = 0$. Consequently, the entries
+$Z_{a, b} = Y_{a, b} - \delta_{a, i} (2^{t+1} u^{k_0} r) Y_{j, b}$ satisfy $Z_{a, b} \in 2^{t+1} R_s$
+for all $0 \le a < b < n$ and $Z_{a, b} = 0$ whenever $0 < b - a \le \delta$ (at $(i, j)$,
+$Y_{i, j} - 2^{t+1} u^{k_0} r \cdot 1 = 0$; for $a = i$ and $i < b < j$, both $Y_{i, b}$ and
+$Y_{j, b}$ vanish; for $a \ne i$, $Z_{a, b} = Y_{a, b} = 0$).
+
+Moreover, for every pair $0 \le a < b < n$ with $b - a > \delta = n - t - 2$, we have
+$b - a \ge n - 1 - t$ and $n - (b - a) \le t + 1$, so for any $r' \in R_s$ we can write
+$2^{t+1} r' = 2^{n - (b - a)}\bigl(2^{t + 1 - (n - (b - a))} r'\bigr)$ and apply the
+induction hypothesis to get $\rho(\iota(T_{a, b}(2^{t+1} r'))) = \mathrm{id}_V$. By
+Lemma~\ref{lem:high-gap} (with $e = t + 1$), $\rho(\iota(Z)) = \mathrm{id}_V$. Hence
+\[
+  \rho(g)^{-1} \rho(\phi(r)) \rho(g)
+  = \rho(\iota(Y))
+  = \rho\bigl(\phi(u^{k_0} r)\bigr) \, \rho(\iota(Z))
+  = \rho\bigl(\phi(u^{k_0} r)\bigr).
+\]
+Applying Lemma~\ref{lem:killing} to $\phi$ yields
+$\rho\bigl(\iota(T_{i, j}(2^{t+2} r_0))\bigr) = \rho(\phi(2 r_0)) = \mathrm{id}_V$ for all
+$r_0 \in R_s$, completing the induction. Setting $t = n - 2$ covers all $0 \le i < j < n$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:derived} and Corollary~\ref{cor:lcs}]
+Fix $d \in \N$, and put $d' = \max(d, 1) \ge 1$, $n = 2^{d'} + 1 \ge 3$, and
+$s = 2^{2 d'} + 1 \ge 5$. Set $P = P(n, s)$ and $K = K(P)$. Then $P$ is a finite $2$-group
+and every $z \in Z(P)$ satisfies $z^2 = 1$ by Lemma~\ref{lem:pg-center}. For each
+$t \in \{0, 1, \dots, d'\}$ and each $m \in \{0, 1, \dots, 2^{d' - t} - 1\}$, we have
+$0 \le m \cdot 2^t < (m + 1) \cdot 2^t \le 2^{d'} < n$, and we define
+\[
+  g_{t, m} = \iota\Bigl(T_{m \cdot 2^t, \, (m + 1) \cdot 2^t}\bigl(2^{2^{d' + t}}\bigr)\Bigr)
+  \in P.
+\]
+We claim by induction on $t$ that $g_{t, m} \in K^{(t)}$ for all $0 \le t \le d'$ and
+$0 \le m < 2^{d' - t}$. For $t = 0$, the pair $(m, m + 1)$ has gap $1$ and exponent
+$n - 1 = 2^{d'}$, so Lemma~\ref{lem:pg-transv} with $r = 1$ gives
+$g_{0, m} = \iota(T_{m, m+1}(2^{2^{d'}})) \in K = K^{(0)}$. For the step from $t$ to
+$t + 1 \le d'$, take any $0 \le m < 2^{d' - (t + 1)}$; then $2 m + 1 < 2^{d' - t}$, so both
+$g_{t, 2 m}$ and $g_{t, 2 m + 1}$ lie in $K^{(t)}$, and the Steinberg
+relation~\eqref{eq:steinberg} (\leandecl{PG.inU\_commutator}{1579}) yields
+\[
+  [g_{t, 2 m}, \, g_{t, 2 m + 1}]
+  = \iota\Bigl(T_{2 m \cdot 2^t, \, (2 m + 2) \cdot 2^t}
+      \bigl(2^{2^{d' + t}} \cdot 2^{2^{d' + t}}\bigr)\Bigr)
+  = \iota\Bigl(T_{m \cdot 2^{t+1}, \, (m + 1) \cdot 2^{t+1}}
+      \bigl(2^{2^{d' + t + 1}}\bigr)\Bigr)
+  = g_{t + 1, m},
+\]
+so $g_{t + 1, m} \in [K^{(t)}, K^{(t)}] = K^{(t + 1)}$. Specializing to $t = d'$ and
+$m = 0$ gives
+\[
+  g_{d', 0} = \iota\Bigl(T_{0, 2^{d'}}\bigl(2^{2^{2 d'}}\bigr)\Bigr)
+  \in K^{(d')} \le K^{(d)},
+\]
+since $d \le d'$. Because $2^{2 d'} < 2^{2 d'} + 1 = s$, the $(0, 2^{d'})$-entry
+$2^{2^{2 d'}}$ of $T_{0, 2^{d'}}(2^{2^{2 d'}})$ is nonzero in $R_s$
+(\leandecl{GR.two\_pow\_ne\_zero}{263}), so $g_{d', 0} \ne 1$ and $K^{(d)} \ne 1$. This
+proves Theorem~\ref{thm:derived}
+(\leandecl{exists\_\allowbreak{}realKernel\_\allowbreak{}derivedSeries\_ne\_bot}{2067}).
+
+For Corollary~\ref{cor:lcs}, note that every group $G$ satisfies
+$G^{(c)} \le \gamma_{c+1}(G)$ for all $c \in \N$ by induction on $c$: $G^{(0)} = G = \gamma_1(G)$,
+and $G^{(c+1)} = [G^{(c)}, G^{(c)}] \le [\gamma_{c+1}(G), G] = \gamma_{c+2}(G)$
+(\leandecl{PG.derivedSeries\_le\_\allowbreak{}lowerCentralSeries}{2018}). Applying
+Theorem~\ref{thm:derived} with $d = c$ gives $1 \ne K(P)^{(c)} \le \gamma_{c+1}(K(P))$,
+proving Corollary~\ref{cor:lcs}
+(\leandecl{exists\_\allowbreak{}realKernel\_\allowbreak{}lowerCentralSeries\_ne\_bot}{2192}).
+\end{proof}
+
+\begin{remark}[Concluding remarks on orders and variants]
+For $d = 1$, the unitriangular group $P(3, 5)$ has order $2^{30 + 8} = 2^{38}$, whereas the
+$2$-twisted Heisenberg group $P_{25}$ of Theorem~\ref{thm:p25} achieves order
+$2^{25} = 33{,}554{,}432$ with $K(P_{25})' \ne 1$ and $Z(P_{25}) \cong C_2 \times C_2$.
+Combined with Wilde's GAP computation for $|P| \le 2^8$, the minimum order $2^m$ of a finite
+$2$-group with elementary abelian center and non-abelian real-character kernel satisfies
+$9 \le m \le 25$; determining the exact minimum exponent $m$ remains an interesting finite
+problem. Similarly, in Theorem~\ref{thm:derived} one can tighten the growth of $s$ in $d$ by
+inserting $2$-power weights into the unitriangular structure constants (and noting that
+$|Z(P(n, s))| = 4$ is already as small as possible among non-cyclic elementary abelian
+centers; whether a finite $2$-group with $|Z(P)| = 2$ can have non-abelian $K(P)$ is also a
+natural follow-up question).
+\end{remark}
+
+\section{Formal Verification in Lean 4}\label{sec:lean}
+
+All definitions, algebraic constructions, lemmas, and theorems in
+Sections~\ref{sec:killing}--\ref{sec:unbounded} have been machine-verified in Lean~4
+(toolchain \texttt{leanprover/\allowbreak{}lean4:\allowbreak{}v4.35.0-rc2}) in the single
+self-contained 2,245-line file \texttt{Mathoverflow414333.lean}, importing only seven
+fine-grained Mathlib modules:
+\begin{quote}\small\raggedright
+\texttt{Analysis.SpecialFunctions.Complex.Circle},
+\texttt{Data.ZMod.Basic},
+\texttt{GroupTheory.Nilpotent},
+\texttt{GroupTheory.PGroup},
+\texttt{GroupTheory.Solvable},
+\texttt{LinearAlgebra.Trace},
+\texttt{RepresentationTheory.Character}.
+\end{quote}
+The module compiles with \texttt{autoImplicit} and \texttt{relaxedAutoImplicit} set to
+\texttt{false}, \texttt{warningAsError} set to \texttt{true}, and the
+Mathlib standard linter set active, using zero \texttt{sorry}, zero custom axioms, zero
+\texttt{native\_decide} or \texttt{decide} calls,
+and zero heartbeat overrides. An independent 75-line pure-Mathlib specification
+\texttt{Challenge.lean} was checked against \texttt{Solution.lean} with Lean's kernel
+\texttt{comparator} across all four public theorems, confirming that every exported theorem
+depends strictly on the standard axioms \texttt{propext}, \texttt{Classical.choice}, and
+\texttt{Quot.sound}. Table~\ref{tab:lean} records the declaration-level correspondence with
+\texttt{Mathoverflow414333.lean}.
+
+\begin{table}[htbp]
+\centering
+\caption{Correspondence between mathematical results and declarations in
+\texttt{Mathoverflow414333.lean}.}\label{tab:lean}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.23\textwidth}>{\raggedright\arraybackslash}p{0.61\textwidth}r@{}}
+\toprule
+Paper reference & Lean~4 declaration(s) & Line \\
+\midrule
+Ring $R_s = \GR(2^s, 2)$ & \texttt{GR}, \texttt{GR.instCommRing}, \texttt{GR.card\_gr},
+  \texttt{GR.omega}, \texttt{GR.u} & 51 \\
+Lemma~\ref{lem:gr-u}(1)--(2) & \texttt{GR.u\_pow\_two\_pow},
+  \texttt{GR.dvd\_of\_u\_pow\_eq\_one}, \texttt{GR.uPow},
+  \texttt{GR.eq\_zero\_of\_uPow\_eq\_one} & 237 \\
+Lemma~\ref{lem:gr-u}(3)--(4) & \texttt{GR.u\_pow\_add\_one\_eq\_two\_mul\_unit},
+  \texttt{GR.u\_sub\_one\_eq\_two\_mul\_unit},
+  \texttt{GR.two\_mul\_eq\_zero\_of\_unit\_mul} & 337 \\
+Fourier projectors on $R_s$ & \texttt{grChar}, \texttt{sum\_grChar\_left}, \texttt{mulAdj},
+  \texttt{fourierProj}, \texttt{fourierProj\_idem}, \texttt{trace\_idempotent\_eq\_finrank}
+  & 633 \\
+Lemma~\ref{lem:killing} & \texttt{simple\_subrep\_eq\_top}, \texttt{real\_simple\_kills\_two}
+  & 696 \\
+Group $P_{25}$ ($|P_{25}| = 2^{25}$) & \texttt{lift2}, \texttt{lift2\_compat}, \texttt{P25},
+  \texttt{P25.card\_p25}, \texttt{P25.instGroup}, \texttt{P25.isPGroup} & 951 \\
+$Z(P_{25})$ and $K(P_{25})$ & \texttt{P25.center\_sq\_eq\_one},
+  \texttt{P25.real\_simple\_kills\_x\_and\_y}, \texttt{P25.inA\_two\_mul\_inB\_two\_ne}
+  & 1081 \\
+Semidirect product $P(n, s)$ & \texttt{UT}, \texttt{UT.commutator\_transv}, \texttt{UT.act},
+  \texttt{PG}, \texttt{PG.instGroup}, \texttt{PG.isPGroup} & 1521 \\
+Lemma~\ref{lem:pg-center} & \texttt{PG.center\_sq\_eq\_one} & 1594 \\
+Lemmas~\ref{lem:high-gap}--\ref{lem:pg-transv} & \texttt{PG.kill\_high\_gap},
+  \texttt{PG.real\_simple\_kills\_transv} & 1855 \\
+Theorem~\ref{thm:p25} & \texttt{realKernel},
+  \texttt{exists\_counterexample\_card\_two\_pow\_25}, \texttt{mathoverflow\_414333} & 2203 \\
+Theorem~\ref{thm:derived} & \texttt{realKernelSubgroup},
+  \texttt{exists\_realKernel\_derivedSeries\_ne\_bot} & 2067 \\
+Corollary~\ref{cor:lcs} & \texttt{PG.derivedSeries\_le\_lowerCentralSeries},
+  \texttt{exists\_realKernel\_lowerCentralSeries\_ne\_bot} & 2192 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{12}
+
+\bibitem{Berkovich2008}
+Y.~Berkovich, \emph{Groups of Prime Power Order. Vol.~1}, De Gruyter Expositions in
+Mathematics, vol.~46, Walter de Gruyter, Berlin, 2008.
+
+\bibitem{BF2002}
+G.~Bini and F.~Flamini, \emph{Finite Commutative Rings and Their Applications}, Kluwer
+International Series in Engineering and Computer Science, vol.~680, Kluwer Academic
+Publishers, Boston, 2002.
+
+\bibitem{ChillagMann1998}
+D.~Chillag and A.~Mann, \emph{Nearly odd-order and nearly real finite groups}, Comm.\
+Algebra \textbf{26} (1998), no.~7, 2041--2064.
+
+\bibitem{DPS2008}
+S.~Dolfi, E.~Pacifici, and L.~Sanus, \emph{Finite groups with real-valued irreducible
+characters of prime degree}, J.\ Algebra \textbf{320} (2008), no.~5, 2181--2195.
+
+\bibitem{Isaacs1976}
+I.~M.~Isaacs, \emph{Character Theory of Finite Groups}, Pure and Applied Mathematics,
+vol.~69, Academic Press, New York, 1976.
+
+\bibitem{IK2005}
+I.~M.~Isaacs and D.~Karagueuzian, \emph{Involutions and characters of finite groups}, Math.\
+Comp.\ \textbf{74} (2005), no.~252, 2027--2033.
+
+\bibitem{Navarro2018}
+G.~Navarro, \emph{Character Theory and the McKay Conjecture}, Cambridge Studies in Advanced
+Mathematics, vol.~175, Cambridge University Press, Cambridge, 2018.
+
+\bibitem{NST2009}
+G.~Navarro, L.~Sanus, and P.~H.~Tiep, \emph{Real characters and degrees}, Israel J.\ Math.\
+\textbf{171} (2009), 157--173.
+
+\bibitem{Tent2012}
+J.~F.~Tent, \emph{Quadratic rational characters in $p$-groups}, J.\ Algebra \textbf{363}
+(2012), 73--82.
+
+\bibitem{Wan2003}
+Z.-X.~Wan, \emph{Lectures on Finite Fields and Galois Rings}, World Scientific Publishing,
+River Edge, NJ, 2003.
+
+\bibitem{MO414333}
+T.~Wilde, \emph{The intersection of the kernels of the real valued irreducible characters of
+a $2$-group}, MathOverflow Question~414333 (January~2022),
+\url{https://mathoverflow.net/questions/414333}.
+
+\end{thebibliography}
+
+\end{document}
